@@ -38,6 +38,9 @@ async def _execute_run(run_id: str, request: RunRequest):
             target_url=request.target_url,
             test_suite=request.test_suite,
             devices=request.devices,
+            headless=request.headless,
+            username=request.username,
+            password=request.password,
         ):
             chunks.append(chunk)
             await db.execute(
@@ -83,10 +86,16 @@ async def create_run(request: RunRequest, background_tasks: BackgroundTasks):
     try:
         await db.execute(
             """
-            INSERT INTO runs (id, created_at, status, target_url, test_suite, devices)
-            VALUES (?, ?, 'pending', ?, ?, ?)
+            INSERT INTO runs (id, created_at, status, target_url, test_suite, devices, headless, username)
+            VALUES (?, ?, 'pending', ?, ?, ?, ?, ?)
             """,
-            (run_id, created_at, request.target_url, request.test_suite, json.dumps(request.devices)),
+            (
+                run_id, created_at,
+                request.target_url, request.test_suite,
+                json.dumps(request.devices),
+                1 if request.headless else 0,
+                request.username,
+            ),
         )
         await db.commit()
     finally:

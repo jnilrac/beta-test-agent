@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS runs (
     target_url  TEXT NOT NULL,
     test_suite  TEXT NOT NULL,
     devices     TEXT NOT NULL,
+    headless    INTEGER NOT NULL DEFAULT 1,
+    username    TEXT,
     summary     TEXT,
     error       TEXT
 );

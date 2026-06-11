@@ -26,6 +26,9 @@ class RunRequest(BaseModel):
     target_url: str = Field(..., description="URL to test against (must be reachable on Tailscale)")
     test_suite: str = Field(default="basic_smoke", description="Test suite to run")
     devices: list[str] = Field(default=["all"], description="Device names to target, or ['all']")
+    headless: bool = Field(default=True, description="Run browser headless (False = visible window)")
+    username: Optional[str] = Field(default=None, description="Test account username / email")
+    password: Optional[str] = Field(default=None, description="Test account password")
 
 
 class RunLog(BaseModel):

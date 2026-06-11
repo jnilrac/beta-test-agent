@@ -18,6 +18,9 @@ async def run_playwright_test(
     device_os: str,
     test_suite: str,
     target_url: str,
+    headless: bool = True,
+    username: str | None = None,
+    password: str | None = None,
 ) -> dict[str, Any]:
     """Runs the specified Playwright test suite against a target URL on behalf of a device.
 
@@ -27,6 +30,9 @@ async def run_playwright_test(
         device_os: Operating system of the target device (e.g. 'linux', 'iOS').
         test_suite: Name of the test suite to run (e.g. 'basic_smoke').
         target_url: The URL to test against.
+        headless: Whether to run the browser headless (True) or headed (False).
+        username: Optional test account username / email.
+        password: Optional test account password.
 
     Returns a dict with: device_name, device_ip, status, duration_ms, output, error.
     """
@@ -55,6 +61,17 @@ async def run_playwright_test(
 
     start = time.monotonic()
     try:
+        extra_env: dict[str, str] = {
+            "BTA_TARGET_URL": target_url,
+            "BTA_DEVICE_IP": device_ip,
+            "BTA_DEVICE_NAME": device_name,
+            "BTA_HEADLESS": "true" if headless else "false",
+        }
+        if username:
+            extra_env["BTA_USERNAME"] = username
+        if password:
+            extra_env["BTA_PASSWORD"] = password
+
         proc = await asyncio.create_subprocess_exec(
             sys.executable,
             "-m",
@@ -65,12 +82,7 @@ async def run_playwright_test(
             "--no-header",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
-            env={
-                **os.environ,
-                "BTA_TARGET_URL": target_url,
-                "BTA_DEVICE_IP": device_ip,
-                "BTA_DEVICE_NAME": device_name,
-            },
+            env={**os.environ, **extra_env},
         )
         stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=120)
         duration_ms = int((time.monotonic() - start) * 1000)

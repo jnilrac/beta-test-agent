@@ -55,17 +55,23 @@ async def run_agent_stream(
     target_url: str,
     test_suite: str,
     devices: list[str],
+    headless: bool = True,
+    username: str | None = None,
+    password: str | None = None,
 ) -> AsyncIterator[str]:
     """
     Run the beta test agent and yield log lines as they arrive.
-
-    Each yielded string is a plain-text log line (newline-terminated).
     """
+    cred_info = ""
+    if username:
+        cred_info = f"\nTest credentials — Username: {username}, Password: [provided]"
+
     prompt = (
         f"Run beta tests.\n"
         f"Target URL: {target_url}\n"
         f"Test suite: {test_suite}\n"
-        f"Devices: {json.dumps(devices)}\n\n"
+        f"Devices: {json.dumps(devices)}\n"
+        f"Headless mode: {headless}{cred_info}\n\n"
         f"Discover devices, run the tests, aggregate results, and return a summary."
     )
 
