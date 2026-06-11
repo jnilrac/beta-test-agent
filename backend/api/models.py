@@ -44,6 +44,9 @@ class Run(BaseModel):
     target_url: str
     test_suite: str
     devices: str  # JSON-encoded list
+    headless: Optional[int] = 1
+    username: Optional[str] = None
+    report_url: Optional[str] = None
     summary: Optional[str] = None
     error: Optional[str] = None
 

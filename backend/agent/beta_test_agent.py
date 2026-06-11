@@ -55,6 +55,7 @@ async def run_agent_stream(
     target_url: str,
     test_suite: str,
     devices: list[str],
+    run_id: str,
     headless: bool = True,
     username: str | None = None,
     password: str | None = None,
@@ -68,11 +69,13 @@ async def run_agent_stream(
 
     prompt = (
         f"Run beta tests.\n"
+        f"Run ID: {run_id}\n"
         f"Target URL: {target_url}\n"
         f"Test suite: {test_suite}\n"
         f"Devices: {json.dumps(devices)}\n"
         f"Headless mode: {headless}{cred_info}\n\n"
-        f"Discover devices, run the tests, aggregate results, and return a summary."
+        f"Discover devices, run the tests (pass the run_id to run_playwright_test), "
+        f"aggregate results, and return a structured summary."
     )
 
     config = _make_config()

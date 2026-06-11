@@ -8,6 +8,7 @@ interface Run {
   target_url: string;
   test_suite: string;
   devices: string;
+  report_url?: string | null;
   summary?: string;
 }
 
@@ -89,39 +90,68 @@ export default function RunList({ activeRunId, onSelect, refreshTrigger }: RunLi
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-      {runs.map((run) => (
-        <div
-          key={run.id}
-          id={`run-${run.id.slice(0, 8)}`}
-          className={`run-item ${run.id === activeRunId ? "active" : ""}`}
-          onClick={() => onSelect(run.id)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === "Enter" && onSelect(run.id)}
-        >
-          <div
-            className="run-item-icon"
-            style={{
-              background:
-                run.status === "passed"
-                  ? "rgba(34,213,140,0.12)"
-                  : run.status === "failed" || run.status === "error"
-                  ? "rgba(255,92,106,0.12)"
-                  : "rgba(99,120,255,0.12)",
-            }}
-          >
-            {STATUS_ICON[run.status] ?? "⏳"}
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+        {runs.map((run) => (
+          <div key={run.id} style={{ display: "flex", flexDirection: "column", gap: "0" }}>
+            <div
+              id={`run-${run.id.slice(0, 8)}`}
+              className={`run-item ${run.id === activeRunId ? "active" : ""}`}
+              onClick={() => onSelect(run.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === "Enter" && onSelect(run.id)}
+            >
+              <div
+                className="run-item-icon"
+                style={{
+                  background:
+                    run.status === "passed"
+                      ? "rgba(34,213,140,0.12)"
+                      : run.status === "failed" || run.status === "error"
+                      ? "rgba(255,92,106,0.12)"
+                      : "rgba(99,120,255,0.12)",
+                }}
+              >
+                {STATUS_ICON[run.status] ?? "⏳"}
+              </div>
+              <div className="run-item-body">
+                <span className="run-item-url">{shortUrl(run.target_url)}</span>
+                <span className="run-item-meta">
+                  {run.test_suite} · {relativeTime(run.created_at)}
+                </span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "4px" }}>
+                <span className={`badge ${run.status}`}>{run.status}</span>
+                {run.report_url && (
+                  <a
+                    href={run.report_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    title="Open HTML test report"
+                    style={{
+                      fontSize: "0.7rem",
+                      fontWeight: 600,
+                      color: "var(--accent-light)",
+                      textDecoration: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "3px",
+                      padding: "2px 6px",
+                      background: "rgba(99,120,255,0.10)",
+                      borderRadius: "4px",
+                      border: "1px solid rgba(99,120,255,0.2)",
+                      whiteSpace: "nowrap",
+                      transition: "background 0.15s",
+                    }}
+                  >
+                    📊 Report
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
-          <div className="run-item-body">
-            <span className="run-item-url">{shortUrl(run.target_url)}</span>
-            <span className="run-item-meta">
-              {run.test_suite} · {relativeTime(run.created_at)}
-            </span>
-          </div>
-          <span className={`badge ${run.status}`}>{run.status}</span>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
   );
 }

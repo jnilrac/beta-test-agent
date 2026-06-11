@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from db import init_db
 from api.routes import devices, runs, stream
@@ -15,6 +16,8 @@ from api.routes import devices, runs, stream
 load_dotenv(Path(__file__).parent.parent / ".env")
 
 CORS_ORIGIN = os.getenv("BTA_CORS_ORIGIN", "http://localhost:3000")
+REPORTS_DIR = Path(__file__).parent.parent / "reports"
+REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @asynccontextmanager
@@ -41,6 +44,9 @@ app.add_middleware(
 app.include_router(devices.router, prefix="/api", tags=["Devices"])
 app.include_router(runs.router, prefix="/api", tags=["Runs"])
 app.include_router(stream.router, prefix="/api", tags=["Stream"])
+
+# Serve generated HTML reports as static files
+app.mount("/reports", StaticFiles(directory=str(REPORTS_DIR), html=True), name="reports")
 
 
 @app.get("/health")

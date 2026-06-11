@@ -2,14 +2,15 @@
 Playwright runner tool — executes a named test suite against a target URL.
 """
 import asyncio
-import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
 from typing import Any
 
 TESTS_DIR = Path(__file__).parent.parent.parent / "tests"
+REPORTS_DIR = Path(__file__).parent.parent.parent / "reports"
 
 
 async def run_playwright_test(
@@ -18,6 +19,7 @@ async def run_playwright_test(
     device_os: str,
     test_suite: str,
     target_url: str,
+    run_id: str,
     headless: bool = True,
     username: str | None = None,
     password: str | None = None,
@@ -30,11 +32,12 @@ async def run_playwright_test(
         device_os: Operating system of the target device (e.g. 'linux', 'iOS').
         test_suite: Name of the test suite to run (e.g. 'basic_smoke').
         target_url: The URL to test against.
+        run_id: Unique ID of this test run (used to organise report files).
         headless: Whether to run the browser headless (True) or headed (False).
         username: Optional test account username / email.
         password: Optional test account password.
 
-    Returns a dict with: device_name, device_ip, status, duration_ms, output, error.
+    Returns a dict with: device_name, device_ip, status, duration_ms, output, report_path, error.
     """
     # iOS / Android cannot run Playwright remotely — flag for manual review
     if device_os.lower() in ("ios", "android"):
@@ -45,6 +48,7 @@ async def run_playwright_test(
             "duration_ms": 0,
             "output": f"Device OS '{device_os}' does not support automated browser testing. "
                       "Please manually verify on this device.",
+            "report_path": None,
             "error": None,
         }
 
@@ -56,8 +60,16 @@ async def run_playwright_test(
             "status": "error",
             "duration_ms": 0,
             "output": "",
+            "report_path": None,
             "error": f"Test suite '{test_suite}' not found at {test_file}",
         }
+
+    # Sanitise device name for safe directory name
+    safe_device = re.sub(r"[^\w\-]", "_", device_name)
+    report_dir = REPORTS_DIR / run_id / safe_device
+    report_dir.mkdir(parents=True, exist_ok=True)
+    report_file = report_dir / "index.html"
+    report_url_path = f"/reports/{run_id}/{safe_device}/index.html"
 
     start = time.monotonic()
     try:
@@ -74,12 +86,13 @@ async def run_playwright_test(
 
         proc = await asyncio.create_subprocess_exec(
             sys.executable,
-            "-m",
-            "pytest",
+            "-m", "pytest",
             str(test_file),
             "-v",
             "--tb=short",
             "--no-header",
+            f"--html={report_file}",
+            "--self-contained-html",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
             env={**os.environ, **extra_env},
@@ -94,6 +107,7 @@ async def run_playwright_test(
             "status": status,
             "duration_ms": duration_ms,
             "output": output,
+            "report_path": report_url_path if report_file.exists() else None,
             "error": None,
         }
     except asyncio.TimeoutError:
@@ -104,6 +118,7 @@ async def run_playwright_test(
             "status": "error",
             "duration_ms": duration_ms,
             "output": "",
+            "report_path": None,
             "error": "Test timed out after 120 seconds.",
         }
     except Exception as exc:
@@ -114,5 +129,6 @@ async def run_playwright_test(
             "status": "error",
             "duration_ms": duration_ms,
             "output": "",
+            "report_path": None,
             "error": str(exc),
         }

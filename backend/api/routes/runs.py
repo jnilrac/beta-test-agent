@@ -12,8 +12,12 @@ import aiosqlite
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from api.models import Run, RunDetail, RunLog, RunRequest
-from db import get_db
+from db import get_db, DATABASE_PATH
 from agent.beta_test_agent import run_agent_stream
+from pathlib import Path
+import aiosqlite
+
+REPORTS_DIR = Path(__file__).parent.parent.parent / "reports"
 
 router = APIRouter()
 
@@ -38,6 +42,7 @@ async def _execute_run(run_id: str, request: RunRequest):
             target_url=request.target_url,
             test_suite=request.test_suite,
             devices=request.devices,
+            run_id=run_id,
             headless=request.headless,
             username=request.username,
             password=request.password,
@@ -56,9 +61,21 @@ async def _execute_run(run_id: str, request: RunRequest):
         if any(k in summary_lower for k in ("failed", "error", "exception")):
             status = "failed"
 
+        # Scan for generated HTML reports — pick the first device report as the
+        # top-level report_url; all per-device reports are accessible under /reports/{run_id}/
+        report_url: str | None = None
+        run_report_dir = REPORTS_DIR / run_id
+        if run_report_dir.exists():
+            device_dirs = sorted(run_report_dir.iterdir())
+            for d in device_dirs:
+                candidate = d / "index.html"
+                if candidate.exists():
+                    report_url = f"/reports/{run_id}/{d.name}/index.html"
+                    break
+
         await db.execute(
-            "UPDATE runs SET status = ?, summary = ? WHERE id = ?",
-            (status, summary, run_id),
+            "UPDATE runs SET status = ?, summary = ?, report_url = ? WHERE id = ?",
+            (status, summary, report_url, run_id),
         )
         await db.commit()
 

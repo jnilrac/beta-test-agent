@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS runs (
     devices     TEXT NOT NULL,
     headless    INTEGER NOT NULL DEFAULT 1,
     username    TEXT,
+    report_url  TEXT,
     summary     TEXT,
     error       TEXT
 );
